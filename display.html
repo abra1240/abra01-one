@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>展示端</title>
+  <style>
+    /* 全局重置 */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      
+    }
+    body{
+        background:#000000
+    }
+
+    /* 分屏布局 */
+    .split-screen {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      gap: 0 !important;
+    }
+
+    /* 上下部分容器 */
+    .upper-section, 
+    .lower-section {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+      padding: 0;
+      margin: 0;
+    }
+
+    /* 图片样式 */
+    #upper-img,
+    #lower-img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain; /* 改回 contain 保持完整显示 */
+      transition: opacity 0.5s ease-in-out;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="split-screen">
+    <div class="upper-section">
+      <img id="upper-img" src="" alt="上部图片" class="img-loading">
+    </div>
+    <div class="lower-section">
+      <img id="lower-img" src="" alt="下部图片" class="img-loading">
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    // 初始化元素引用
+    const upperImg = document.getElementById('upper-img')
+    const lowerImg = document.getElementById('lower-img')
+    const socket = io()
+
+    // 图片预加载函数
+    function preloadImage(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image()
+        img.src = url
+        img.onload = () => resolve(url)
+        img.onerror = reject
+      })
+    }
+
+    // 更新图片函数
+    async function updateImage(element, newSrc) {
+      try {
+        element.classList.add('img-loading')
+        await preloadImage(newSrc)
+        element.src = newSrc
+        element.classList.remove('img-loading')
+      } catch (error) {
+        console.error('图片加载失败:', error)
+      }
+    }
+
+    // 监听服务器更新
+    socket.on('update', (data) => {
+      updateImage(upperImg, data.upper)
+      updateImage(lowerImg, data.lower)
+    })
+
+    // 初始化请求当前状态
+    socket.on('connect', () => {
+      socket.emit('getCurrent')
+    })
+
+
+  </script>
+</body>
+</html>
